@@ -1,63 +1,122 @@
-# Сервис бронирования переговорных комнат и рабочих мест
+Система бронирования переговорных комнат и рабочих мест
+REST API для управления ресурсами и бронированиями. Проект разработан на Python с использованием FastAPI, SQLAlchemy и PostgreSQL.
 
-Единый проект содержит backend на FastAPI и схему PostgreSQL. Связь между приложением и базой данных настроена через SQLAlchemy.
+Возможности
+• Создание, просмотр, редактирование и удаление ресурсов.
+• Создание и просмотр бронирований.
+• Отмена бронирований.
+• Проверка доступности ресурсов.
+• Поиск свободных ресурсов на заданный период.
+• Проверка пересечения бронирований.
+• Автоматическая документация API через Swagger.
 
-## Состав проекта
+Технологии
+• Python
+• FastAPI
+• PostgreSQL
+• SQLAlchemy
+• Pydantic
+• Pytest
+• Docker
 
-- `app/` — REST API, модели, схемы и подключение к БД.
-- `database/schema.sql` — SQL-схема PostgreSQL.
-- `database/migrations/001_initial_schema.sql` — начальная SQL-миграция.
-- `tests/` — автоматические тесты API и правил бронирования.
-- `docs/api-endpoints.md` — описание API.
-- `requirements.md` — требования к системе.
+Структура проекта
+app/
+  main.py
+  database.py
+  models.py
+  schemas.py
+  routers/
+database/
+  schema.sql
+  migrations/
+docs/
+tests/
+requirements.txt
+Dockerfile
+docker-compose.yml
+.env.example
+README.md
+Запуск проекта
+Вариант 1. Через Docker
 
-## Запуск через Docker (PostgreSQL + API)
+1. Установите Docker Desktop.
+2. В корне проекта выполните:
+docker compose up —build
+После запуска API будет доступно по адресу:
 
-Установите Docker Desktop, затем в корне проекта выполните:
+http://localhost:8000
 
-```bash
-docker compose up --build
-```
+Вариант 2. Локальный запуск Windows
 
-После запуска:
-- API: http://localhost:8000
-- Swagger UI: http://localhost:8000/docs
-- OpenAPI JSON: http://localhost:8000/openapi.json
-- Проверка состояния: http://localhost:8000/health
+Создайте виртуальное окружение:
 
-При первом запуске Docker создаёт базу `booking_db` и применяет `database/schema.sql`. Данные сохраняются в Docker volume `booking_postgres_data`.
+python -m venv venv
+Активируйте его:
 
-## Запуск локально без Docker
+venv\Scripts\activate
+Установите зависимости:
 
-Требуется Python 3.11 или новее. По умолчанию используется SQLite, чтобы можно было быстро запустить API и тесты.
+pip install -r requirements.txt
+Создайте файл .env на основе .env.example и настройте подключение к базе данных PostgreSQL.
 
-```powershell
-py -m venv .venv
-.venv\Scripts\activate
-py -m pip install -r requirements.txt
-py -m uvicorn app.main:app --reload
-```
+Запустите приложение:
 
-Для PostgreSQL задайте переменную `DATABASE_URL` до запуска приложения. Пример находится в `.env.example`. Сам файл `.env` приложение автоматически не загружает, поэтому переменную нужно задать в окружении или использовать Docker Compose.
+uvicorn app.main:app —reload
+Документация API
+После запуска приложения откройте:
 
-## Тестирование
+• Swagger UI: http://localhost:8000/docs
+• ReDoc: http://localhost:8000/redoc
+• Проверка состояния: http://localhost:8000/health
 
-```powershell
-py -m pytest -v
-```
+Примеры API-запросов
+1. Создание ресурса
 
-Тесты используют изолированную SQLite in-memory базу. Это проверяет API и бизнес-правила, но не заменяет отдельный интеграционный тест на реальном PostgreSQL.
+POST /resources
+{
+  «name»: «Переговорная №1»,
+  «capacity»: 6,
+  «location»: «2 этаж»,
+  «is_active»: true
+}
+2. Получение списка ресурсов
 
-## Основные правила
+GET /resources
+curl http://localhost:8000/resources
+3. Создание бронирования
 
-- Время окончания позже времени начала.
-- Нельзя создавать бронирование на прошедшее время.
-- Максимальная длительность бронирования 8 часов.
-- Неактивный ресурс нельзя бронировать.
-- Активные бронирования одного ресурса не могут пересекаться.
-- Интервалы полуоткрытые `[start_at, end_at)`, поэтому смежные бронирования разрешены.
-- Отмена бронирования освобождает временной интервал.
+POST /bookings
+{
+  «resource_id»: 1,
+  «start_at»: «2027-01-10T10:00:00»,
+  «end_at»: «2027-01-10T11:00:00»
+}
+4. Получение списка бронирований
 
-## API
+GET /bookings
+curl http://localhost:8000/bookings
+5. Проверка свободных ресурсов
 
-Полный список методов доступен в Swagger UI (`/docs`) и в `docs/api-endpoints.md`.
+GET /resources/available
+curl «http://localhost:8000/resources/available?start_at=2027-01-10T10:00:00&end_at=2027-01-10T11:00:00»
+6. Отмена бронирования
+
+DELETE /bookings/{id}
+curl -X DELETE http://localhost:8000/bookings/1
+Основные правила бронирования
+• Нельзя создавать бронирования на прошедшее время.
+• Время окончания должно быть позже времени начала.
+• Максимальная продолжительность бронирования - 8 часов.
+• Нельзя бронировать неактивные ресурсы.
+• Пересекающиеся бронирования запрещены.
+• После отмены бронирования временной интервал становится свободным.
+
+Тестирование
+Для запуска тестов выполните:
+
+pytest -q
+Дополнительная документация
+Дополнительные материалы находятся в папке docs/.
+
+Автор
+Учебный проект. Система бронирования переговорных комнат и рабочих мест.
